@@ -9,7 +9,10 @@ fi
 cat <<EOF | sudo tee ${mountpoint}/boot.ini
 odroidgoa-uboot-config
 
-setenv bootargs "root=/dev/mmcblk0p2 rootwait rw fsck.repair=yes net.ifnames=0 fbcon=rotate:${SCREEN_ROTATION} console=/dev/ttyFIQ0 console=tty1 consoleblank=0 vt.global_cursor_default=0"
+# No console=tty1: kernel errors (e.g. dwc2 spam on USB-C unplug) must not
+# print over the SOLIS UI, and fbcon text scroll costs real boot/shutdown
+# time on this panel. Serial console stays for debugging; quiet trims printk.
+setenv bootargs "root=/dev/mmcblk0p2 rootwait rw fsck.repair=yes net.ifnames=0 quiet fbcon=rotate:${SCREEN_ROTATION} console=/dev/ttyFIQ0 consoleblank=0 vt.global_cursor_default=0"
 
 # Booting
 setenv loadaddr "0x02000000"
@@ -96,7 +99,13 @@ EOF
 sudo mkdir -p Arkbuild/data
 
 # Disable some unneeded services
-sudo chroot Arkbuild/ bash -c "systemctl disable ModemManager polkit"
+sudo chroot Arkbuild/ bash -c "systemctl disable ModemManager polkit NetworkManager-wait-online"
+# Background maintenance timers have no business on a battery music device
+sudo chroot Arkbuild/ bash -c "systemctl mask apt-daily.timer apt-daily-upgrade.timer man-db.timer e2scrub_all.timer"
+
+# Cap shutdown waits — one hung unit must not hold poweroff for the 90s default
+sudo mkdir -p Arkbuild/etc/systemd/system.conf.d
+echo -e "[Manager]\nDefaultTimeoutStopSec=10s" | sudo tee Arkbuild/etc/systemd/system.conf.d/10-solis.conf
 
 # Enable SSH so the device is reachable headless
 sudo chroot Arkbuild/ bash -c "systemctl enable ssh"
@@ -114,7 +123,9 @@ cat <<EOF | sudo tee -a Arkbuild/etc/NetworkManager/NetworkManager.conf
 wifi.scan-rand-mac-address=no
 
 [keyfile]
-unmanaged-devices=interface-name:p2p0;interface-name:ap0
+# usb0 is the deploy gadget link, statically configured by usbnet.sh — NM
+# must not DHCP-flap it on every cable plug/unplug.
+unmanaged-devices=interface-name:p2p0;interface-name:ap0;interface-name:usb0
 EOF
 
 # Remove requirement of sudo for controlling nmcli
@@ -207,11 +218,16 @@ title=SOLIS (${BUILD_DATE})
 EOF
 echo "${BUILD_DATE}" | sudo tee Arkbuild/home/ark/.config/.VERSION
 
-# Set boot up welcome text with distro and version
-sudo cp scripts/boot_text.sh Arkbuild/usr/local/bin/
-sudo chmod 777 Arkbuild/usr/local/bin/boot_text.sh
-sudo cp scripts/welcome-message.service Arkbuild/etc/systemd/system/welcome-message.service
-sudo chroot Arkbuild/ bash -c "systemctl enable welcome-message"
+# Boot splash: the SOLIS logo assembles pixel-by-pixel on the framebuffer as
+# systemd boots; solis.service stops it when it takes the screen. Replaces
+# the old welcome-message text banner (which also slept ~2s in the boot path).
+SPLASH_CC=$(command -v aarch64-linux-gnu-gcc-12 || command -v aarch64-linux-gnu-gcc)
+${SPLASH_CC} -Os -static -o /tmp/solis-splash solis/splash.c
+verify_action
+sudo mv /tmp/solis-splash Arkbuild/usr/local/bin/solis-splash
+sudo chmod 755 Arkbuild/usr/local/bin/solis-splash
+sudo cp solis/solis-splash.service Arkbuild/etc/systemd/system/solis-splash.service
+sudo chroot Arkbuild/ bash -c "systemctl enable solis-splash"
 
 # Set the owner of the ark folder and all sub content to ark
 sudo chroot Arkbuild/ bash -c "chown -R ark:ark /home/ark"

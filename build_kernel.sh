@@ -51,6 +51,10 @@ if [ "$UNIT" == "g350" ]; then
   verify_action
   sed -i -e '/u2phy_host: host-port/,/}/ s/status = "okay"/status = "disabled"/' \
          -e '/u2phy_otg: otg-port/,/}/ s/status = "disabled"/status = "okay"/' ${G350_DTS}
+  # dr_mode must be "peripheral", not "otg": the G350's type-C has no ID/CC
+  # wiring, so OTG role negotiation never settles (no enumeration) and the
+  # 4.4 BSP's role-switch IRQ path oopses on every cable plug/unplug.
+  echo '&usb20_otg { dr_mode = "peripheral"; };' >> ${G350_DTS}
   ${MAKE_DTBS} && cp ${DTB_OUT} ${DTB_OUT}.gadget
   verify_action
   git checkout -- ${G350_DTS}

@@ -21,6 +21,7 @@ A small Debian (trixie) arm64 image for RK3326 devices that boots to a multi-use
 - **SOLIS** as a systemd service (`solis.service`) — currently a placeholder launcher at `/usr/local/bin/solis`. Replace that file with the real Rust binary (cross-compiled; no toolchain ships on-device).
 - Audio/MIDI runtime: `libasound2`, `alsa-utils`, `libsdl2-2.0-0` (SOLIS's audio path)
 - **USB-C deploy link** (g350): `usbnet.service` brings up a CDC-ECM gadget at boot — device is `192.168.7.1`, `ssh ark@192.168.7.1` (password `ark`). The port has one role per boot: `usbmode.sh host|gadget` switches between the deploy link (default) and USB host mode (drives / MIDI keyboards / WiFi dongles), or copy `rk3326-g350-linux.dtb.host` / `.gadget` over `rk3326-g350-linux.dtb` on the BOOT partition from any computer.
+- **Boot splash** (`solis-splash.service`): U-Boot shows the SOLIS logo (`logo.bmp` on the BOOT partition, regenerate with `logos/gen_solis_logo.py`), then the same logo assembles pixel-by-pixel on the framebuffer as systemd boots, until SOLIS takes the screen. The kernel console lives on serial (ttyFIQ0) only — no boot text or kernel errors ever draw over the UI.
 
 ### Removed
 - EmulationStation, RetroArch + all emulator cores, every standalone emulator

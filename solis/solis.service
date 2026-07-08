@@ -1,8 +1,9 @@
 [Unit]
 Description=SOLIS music tracker
 Documentation=https://github.com/Sinkopa-AV
-# Start once the base system, audio and (optionally) the network are up.
-After=multi-user.target sound.target alsa-restore.service
+# Start as soon as audio is ready — not After=multi-user.target, which made
+# SOLIS wait for ssh/NetworkManager/everything and cost seconds of boot.
+After=sound.target alsa-restore.service audiopath.service solis-splash.service
 Wants=sound.target
 # SOLIS owns the screen — take over tty1 from the login console.
 Conflicts=getty@tty1.service
@@ -17,6 +18,7 @@ WorkingDirectory=/home/ark
 ExecStart=/usr/local/bin/solis
 Restart=on-failure
 RestartSec=2
+TimeoutStopSec=5
 # Framebuffer (video), buttons (input), and ALSA/MIDI (audio).
 SupplementaryGroups=video input audio
 

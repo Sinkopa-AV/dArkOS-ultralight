@@ -1,0 +1,15 @@
+[Unit]
+Description=SOLIS boot splash (logo assembles with boot progress)
+DefaultDependencies=no
+After=local-fs.target
+# solis.service takes the framebuffer over: starting it stops the splash
+# first (SIGTERM -> splash draws the finished logo and exits).
+Before=solis.service
+Conflicts=solis.service shutdown.target
+
+[Service]
+ExecStart=/usr/local/bin/solis-splash
+TimeoutStopSec=3
+
+[Install]
+WantedBy=sysinit.target
