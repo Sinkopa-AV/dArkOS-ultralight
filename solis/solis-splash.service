@@ -2,10 +2,13 @@
 Description=SOLIS boot splash (logo assembles with boot progress)
 DefaultDependencies=no
 After=local-fs.target
-# solis.service takes the framebuffer over: starting it stops the splash
-# first (SIGTERM -> splash draws the finished logo and exits).
+# solis.service takes the framebuffer over via its ExecStartPre systemctl
+# stop (SIGTERM -> splash draws the finished logo and exits). NOT modelled
+# as Conflicts=solis.service: with both units enabled, both start jobs land
+# in the same boot transaction and systemd resolves the conflict by
+# silently dropping solis's — the tracker never starts.
 Before=solis.service
-Conflicts=solis.service shutdown.target
+Conflicts=shutdown.target
 
 [Service]
 ExecStart=/usr/local/bin/solis-splash

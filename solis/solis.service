@@ -12,6 +12,9 @@ Conflicts=getty@tty1.service
 Type=simple
 User=ark
 Group=ark
+# Take the screen from the boot splash ("+" = run privileged, "-" = don't
+# fail if it isn't running). The splash finishes the logo on SIGTERM.
+ExecStartPre=+-/bin/systemctl stop solis-splash.service
 WorkingDirectory=/home/ark
 # /usr/local/bin/solis is the SOLIS binary (the build ships a placeholder;
 # replace it with the compiled Rust tracker). Fonts load from /data/SOLIS/fonts.

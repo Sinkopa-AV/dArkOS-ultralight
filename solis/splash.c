@@ -1,7 +1,9 @@
-/* solis-splash — the SOLIS wordmark assembles pixel-block by pixel-block on
- * /dev/fb0 while the system boots.  solis.service is ordered After= and
- * Conflicts= this unit, so systemd SIGTERMs us right before the tracker takes
- * the framebuffer: on SIGTERM we draw the complete logo and exit.
+/* solis-splash — the SOLIS wordmark on /dev/fb0 with a loading bar that
+ * fills as the system boots.  (The logo is drawn complete from the first
+ * frame: an earlier block-by-block assembly read as screen corruption in
+ * the ~1s the splash is visible on a fast boot.)  solis.service stops us
+ * via ExecStartPre right before the tracker takes the framebuffer: on
+ * SIGTERM we fill the bar and exit.
  *
  * Boot progress has no single truth source this early, so we take the max of
  * two monotone estimates and never let it reach 100% on its own — the handoff
@@ -17,10 +19,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* ponytail: calibrate on device with `ls /run/systemd/units | wc -l` at the
- * prompt; time ramp papers over a wrong guess. */
-#define EXPECTED_UNITS  55.0
-#define EXPECTED_BOOT_S 12.0
+/* Calibrated on the G350 2026-07-08: 43 units at the prompt, 7.4s userspace
+ * boot (splash starts after local-fs, so it sees most of that window). */
+#define EXPECTED_UNITS  43.0
+#define EXPECTED_BOOT_S 8.0
 #define BG 0x0B0700   /* SOLIS theme background */
 #define FG 0xFFB000   /* SOLIS amber */
 
@@ -40,10 +42,6 @@ static const int WORD[] = {0, 1, 2, 3, 0}; /* S O L I S */
 static struct { uint8_t col, row; } cells[COLS * ROWS];
 static int ncells;
 
-/* Fixed seed: the same assembly order every boot, and testable. */
-static unsigned lcg = 0x50115;
-static unsigned rnd(void) { return lcg = lcg * 1664525u + 1013904223u; }
-
 static void build_cells(void)
 {
     for (int i = 0; i < NLETTERS; i++)
@@ -54,12 +52,6 @@ static void build_cells(void)
                     cells[ncells].row = r;
                     ncells++;
                 }
-    for (int i = ncells - 1; i > 0; i--) { /* Fisher-Yates */
-        int j = rnd() % (i + 1);
-        uint8_t tc = cells[i].col, tr = cells[i].row;
-        cells[i].col = cells[j].col; cells[i].row = cells[j].row;
-        cells[j].col = tc; cells[j].row = tr;
-    }
 }
 
 /* Minimal fb state; filled from the real fb or the host test. */
@@ -91,16 +83,13 @@ static void layout(void)
 }
 
 #ifdef HOST_TEST
-/* Renders the fully assembled logo to a PPM using the same layout/draw path
- * as the device, and asserts the shuffle is a permutation. */
+/* Renders the logo to a PPM using the same layout/draw path as the device
+ * (no loading bar: this render is also the u-boot logo.bmp source). */
 #include <assert.h>
 int main(int argc, char **argv)
 {
     build_cells();
     assert(ncells > 50 && ncells <= COLS * ROWS);
-    int seen[COLS * ROWS] = {0};
-    for (int i = 0; i < ncells; i++)
-        assert(!seen[cells[i].row * COLS + cells[i].col]++);
 
     xres = 640; yres = 480; bytespp = 3; stride = xres * bytespp;
     fb = calloc((size_t)stride * yres, 1);
@@ -178,21 +167,29 @@ int main(void)
     build_cells();
     layout();
     fill_rect(0, 0, xres, yres, bg_px);
+    for (int i = 0; i < ncells; i++) /* full wordmark from the first frame */
+        draw_cell(i);
 
+    /* Loading bar under the logo: logo-wide, one cell tall, fills with the
+     * progress estimate; the SIGTERM handoff completes it. */
+    int bar_w = COLS * scale, bar_y = y0_ + (ROWS + 1) * scale;
     double start = now_s(), p = 0;
-    int drawn = 0;
-    while (!term && drawn < ncells) {
+    int filled = 0;
+    while (!term && filled < bar_w) {
         double pu = units_seen() / EXPECTED_UNITS;
         double pt = (now_s() - start) / EXPECTED_BOOT_S;
         if (pu > 0.98) pu = 0.98; /* only the solis handoff completes it */
         if (pt > 0.90) pt = 0.90;
         if (pu > p) p = pu;
         if (pt > p) p = pt;
-        for (int want = (int)(p * ncells); drawn < want; drawn++)
-            draw_cell(drawn);
+        int want = (int)(p * bar_w);
+        if (want > filled) {
+            fill_rect(x0_ + filled, bar_y, want - filled, scale, fg_px);
+            filled = want;
+        }
         usleep(50 * 1000);
     }
-    while (drawn < ncells) draw_cell(drawn++); /* SIGTERM: finish the logo */
+    fill_rect(x0_, bar_y, bar_w, scale, fg_px); /* SIGTERM: complete the bar */
     return 0;
 }
 #endif
