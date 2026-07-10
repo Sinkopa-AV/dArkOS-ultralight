@@ -15,9 +15,13 @@
 
 static void set_path(int hp)
 {
+    /* G350 wiring (measured by ear, 2026-07-11): SPK and HP both drive the
+     * jack line only; SPK_HP is the ONLY path that turns the internal
+     * speaker on. So speaker mode = SPK_HP, headphones mode = HP — plain
+     * SPK is dead silence on this board, never use it. */
     char cmd[96];
     snprintf(cmd, sizeof cmd, "amixer -q -c 0 set 'Playback Path' '%s'",
-             hp ? "HP" : "SPK");
+             hp ? "HP" : "SPK_HP");
     if (system(cmd) != 0)
         fprintf(stderr, "hpswitch: amixer failed\n");
     else

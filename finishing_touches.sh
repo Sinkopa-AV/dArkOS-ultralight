@@ -229,14 +229,15 @@ sudo chmod 755 Arkbuild/usr/local/bin/solis-splash
 sudo cp solis/solis-splash.service Arkbuild/etc/systemd/system/solis-splash.service
 sudo chroot Arkbuild/ bash -c "systemctl enable solis-splash"
 
-# Headphone jack auto-switch: watches the rk817 jack switch (SW_HEADPHONE_INSERT)
-# and flips the ALSA Playback Path between HP and SPK.
+# Headphone jack auto-switch: RETIRED 2026-07-11 — the G350's jack detect
+# misses some aux plugs entirely, so SOLIS owns the routing itself
+# (SETTINGS -> MUTE G350, re-applied every boot). The daemon is still
+# shipped (binary + unit) for manual use, but NOT enabled.
 ${SPLASH_CC} -Os -static -o /tmp/solis-hpswitch audio/hpswitch.c
 verify_action
 sudo mv /tmp/solis-hpswitch Arkbuild/usr/local/bin/solis-hpswitch
 sudo chmod 755 Arkbuild/usr/local/bin/solis-hpswitch
 sudo cp audio/hp-switch.service Arkbuild/etc/systemd/system/hp-switch.service
-sudo chroot Arkbuild/ bash -c "systemctl enable hp-switch"
 
 # Set the owner of the ark folder and all sub content to ark
 sudo chroot Arkbuild/ bash -c "chown -R ark:ark /home/ark"
