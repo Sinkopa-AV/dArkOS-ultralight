@@ -1,11 +1,11 @@
 ## Licenses
 
-### This fork (dArkOS-ultralight — SOLIS base OS)
-dArkOS-ultralight is a stripped-down fork of [dArkOS](https://github.com/christianhaitian/dArkOS) by christianhaitian and contributors (itself continuing [ArkOS](https://github.com/christianhaitian/arkos/wiki)). The upstream attribution and terms below are retained. Changes made for SOLIS are Copyright 2026-present Sinkopa-AV and licensed under the same [MIT License](https://choosealicense.com/licenses/mit/) as the upstream scripts.
+### This fork (dArkOS-ultralight)
+dArkOS-ultralight is a stripped-down fork of [dArkOS](https://github.com/christianhaitian/dArkOS) by christianhaitian and contributors (itself continuing [ArkOS](https://github.com/christianhaitian/arkos/wiki)). The upstream attribution and terms below are retained. Changes made in this fork are Copyright 2026-present Sinkopa-AV and licensed under the same [MIT License](https://choosealicense.com/licenses/mit/) as the upstream scripts.
 
 Upstream dArkOS included components licensed for non-commercial use only (emulator payloads such as DraStic and BigPEmu). Those were removed in this fork along with the rest of the gaming stack; what remains is Debian packages, the kernel and U-Boot (fetched at build time under their own GPL licenses), and MIT-licensed build scripts.
 
-The SOLIS music tracker itself is a separate work in a separate repository with its own license — this image only ships a placeholder launcher for it.
+Applications deployed onto this image are separate works with their own licenses — the image only ships a placeholder launcher.
 
 ### Upstream terms (dArkOS)
 dArkOS is a Linux distribution that is made up of many open-source components.  Components are provided under their respective licenses.
