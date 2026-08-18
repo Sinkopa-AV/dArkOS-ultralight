@@ -1,0 +1,18 @@
+[Unit]
+Description=Boot splash (progress bar on the framebuffer)
+DefaultDependencies=no
+After=local-fs.target
+# app.service takes the framebuffer over via its ExecStartPre systemctl
+# stop (SIGTERM -> splash completes the bar and exits). NOT modelled as
+# Conflicts=app.service: with both units enabled, both start jobs land in
+# the same boot transaction and systemd resolves the conflict by silently
+# dropping app's — the application never starts.
+Before=app.service
+Conflicts=shutdown.target
+
+[Service]
+ExecStart=/usr/local/bin/bootsplash
+TimeoutStopSec=3
+
+[Install]
+WantedBy=sysinit.target

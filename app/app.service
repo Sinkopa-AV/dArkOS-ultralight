@@ -1,0 +1,29 @@
+[Unit]
+Description=Foreground application
+# Start as soon as audio is ready — not After=multi-user.target, which made the
+# application wait for ssh/NetworkManager/everything and cost seconds of boot.
+After=sound.target alsa-restore.service audiopath.service bootsplash.service
+Wants=sound.target
+# The application owns the screen — take over tty1 from the login console.
+Conflicts=getty@tty1.service
+
+[Service]
+Type=simple
+User=ark
+Group=ark
+# Take the screen from the boot splash ("+" = run privileged, "-" = don't
+# fail if it isn't running). The splash completes its bar on SIGTERM.
+ExecStartPre=+-/bin/systemctl stop bootsplash.service
+WorkingDirectory=/home/ark
+# /usr/local/bin/app is the application slot: the image ships a placeholder,
+# deploying an application means replacing that one file. Application data
+# belongs on the /data partition.
+ExecStart=/usr/local/bin/app
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=5
+# Framebuffer (video), buttons (input), and ALSA/MIDI (audio).
+SupplementaryGroups=video input audio
+
+[Install]
+WantedBy=multi-user.target

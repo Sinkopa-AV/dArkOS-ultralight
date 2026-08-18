@@ -49,7 +49,7 @@ fi
 	  echo 60
 	fi
 
-	sudo mkfs.exfat -c 16K -L SOLISDATA /dev/mmcblk0p3 &> /dev/null
+	sudo mkfs.exfat -c 16K -L APPDATA /dev/mmcblk0p3 &> /dev/null
 	sync
 	echo 75
 	sleep 2
@@ -62,24 +62,23 @@ fi
 	exitcode=$?
 	echo $exitcode > /tmp/code.txt
 	sleep 2
-	# SOLIS user data folders (samples to import, projects to manage).
-	sudo mkdir -p /data/SOLIS/samples /data/SOLIS/projects &> /dev/null
+	# /data is left empty on purpose: the application owns its own layout there.
 	sudo cp -f /boot/fstab.exfat /etc/fstab &> /dev/null
 	sync
 	sudo rm -f /boot/doneit* &> /dev/null
 	sudo rm -f /boot/fstab.exfat &> /dev/null
 	echo 100
-) | dialog --title "Firstboot setup of SOLIS" --gauge "Expanding rootfs and data partitions.  Please wait..." $height $width 0 2>&1 > /dev/tty1
+) | dialog --title "Firstboot setup" --gauge "Expanding rootfs and data partitions.  Please wait..." $height $width 0 2>&1 > /dev/tty1
 
 exitcode=$(cat /tmp/code.txt)
 if [ "$exitcode" == "0" ]; then
-  dialog --infobox "Completed expansion of root filesystem and data partition and conversion to exfat. The system will now reboot and load SOLIS." $height $width 2>&1 > /dev/tty1 | sleep 10
+  dialog --infobox "Completed expansion of root filesystem and data partition and conversion to exfat. The system will now reboot and start the application." $height $width 2>&1 > /dev/tty1 | sleep 10
   systemctl disable firstboot.service &> /dev/null
   sudo rm /boot/firstboot.sh &> /dev/null
   sudo rm -- "$0"
   reboot
 else
-  dialog --infobox "Data partition expansion and conversion to exfat failed for an unknown reason.  Please expand the partition using an alternative tool such as Minitool Partition Wizard.  System will reboot and load SOLIS now." $height $width 2>&1 > /dev/tty1 | sleep 10
+  dialog --infobox "Data partition expansion and conversion to exfat failed for an unknown reason.  Please expand the partition using an alternative tool such as Minitool Partition Wizard.  System will reboot and start the application now." $height $width 2>&1 > /dev/tty1 | sleep 10
   systemctl disable firstboot.service &> /dev/null
   sudo rm /boot/firstboot.sh &> /dev/null
   sudo rm -- "$0"

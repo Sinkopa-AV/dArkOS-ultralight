@@ -2,5 +2,5 @@
 printf "\n"
 printf " * dArkOS-ultralight:            https://github.com/Sinkopa-AV/dArkOS-ultralight\n"
 printf " * Debian Reference:             https://www.debian.org/doc/manuals/debian-reference/index.en.html\n"
-printf " * USB-C role:                   usbmode.sh host|gadget    App logs: journalctl -u solis\n"
+printf " * USB-C role:                   usbmode.sh host|gadget    App logs: journalctl -u app\n"
 printf "\n"

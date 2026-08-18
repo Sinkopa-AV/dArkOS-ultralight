@@ -3,7 +3,7 @@ Description=Headphone jack auto-switch (speaker <-> headphones)
 After=sound.target
 
 [Service]
-ExecStart=/usr/local/bin/solis-hpswitch
+ExecStart=/usr/local/bin/hpswitch
 Restart=always
 RestartSec=2
 

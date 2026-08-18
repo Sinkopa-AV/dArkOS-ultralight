@@ -1,5 +1,5 @@
 #!/bin/bash
-# USB ethernet gadget (CDC ECM) for the SOLIS deploy link.
+# USB ethernet gadget (CDC ECM) for the deploy link.
 # Replicates the stock ArkOS tools/USB-Network.sh setup, but at every boot:
 # the Mac sees "g350 Console" as a network interface; device is 192.168.7.1,
 # set the Mac side to 192.168.7.2/24, then: ssh ark@192.168.7.1
@@ -22,9 +22,9 @@ cd "$G"
 echo 0x1d6b > idVendor    # Linux Foundation
 echo 0x0104 > idProduct   # Multifunction composite gadget
 mkdir -p strings/0x409
-echo "SOLIS" > strings/0x409/manufacturer
+echo "dArkOS-ultralight" > strings/0x409/manufacturer
 echo "g350 Console" > strings/0x409/product
-echo "g350-solis" > strings/0x409/serialnumber
+echo "g350-ultralight" > strings/0x409/serialnumber
 mkdir -p configs/c.1/strings/0x409
 echo "ECM" > configs/c.1/strings/0x409/configuration
 mkdir -p functions/ecm.usb0

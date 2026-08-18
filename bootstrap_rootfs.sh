@@ -61,7 +61,7 @@ sleep 10
 echo -e "Generating /etc/fstab"
 echo -e "LABEL=ROOTFS / ${ROOT_FILESYSTEM_FORMAT} ${ROOT_FILESYSTEM_MOUNT_OPTIONS} 0 1
 LABEL=BOOT /boot vfat defaults 0 0
-LABEL=SOLISDATA /data vfat defaults,nofail,auto,umask=000,uid=1000,gid=1000,noatime 0 0" | sudo tee Arkbuild/etc/fstab
+LABEL=APPDATA /data vfat defaults,nofail,auto,umask=000,uid=1000,gid=1000,noatime 0 0" | sudo tee Arkbuild/etc/fstab
 sudo mkdir -p Arkbuild/data
 echo -e "Generating 10-standard.rules for udev"
 echo -e "# Rules

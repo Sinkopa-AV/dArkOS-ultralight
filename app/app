@@ -1,42 +1,44 @@
 #!/bin/bash
 # =============================================================================
-# SOLIS — placeholder launcher
+# Application slot — placeholder
 # =============================================================================
-# This stands in for the real Rust music-tracker binary so solis.service starts
-# cleanly on a fresh image. Replace /usr/local/bin/solis with the compiled SOLIS
-# binary (or a thin launcher that exec's it) when it is ready.
+# This image boots straight into whatever lives at /usr/local/bin/app.  The
+# file shipped in the image is this placeholder, so app.service starts cleanly
+# on a fresh flash; replace it with your own binary (or a thin launcher that
+# exec's it) to deploy an application.
 #
-# Everything below is also a hand-off note for whoever wires up rendering/audio.
+# Everything below is the hand-off note for whoever writes that application:
+# what the base OS provides, and what it deliberately does not.
 #
 # -----------------------------------------------------------------------------
 # DISPLAY / COMPOSITOR
 # -----------------------------------------------------------------------------
-# There is NO compositor on this image: no X11, no Wayland, no EmulationStation,
-# and the Mesa / Mali (OpenGL ES) userspace has been removed. The screen is yours
-# from boot. systemd boots to multi-user.target (console only), so nothing else
-# is holding the framebuffer.
+# There is NO compositor on this image: no X11, no Wayland, no desktop, and the
+# Mesa / Mali (OpenGL ES) userspace has been removed.  The screen is yours from
+# boot.  systemd boots to multi-user.target (console only), so nothing else is
+# holding the framebuffer.
 #
-# Render targets available to SOLIS:
+# Render targets available:
 #   * DRM / KMS  -> /dev/dri/card0   (use libdrm + GBM dumb buffers; the kernel
-#                   panel/DRM driver is kept. No GLES driver is installed, so do
-#                   software rendering into a dumb buffer, or ship your own GPU
-#                   userspace if you want acceleration.)
-#   * fbdev      -> /dev/fb0         (legacy framebuffer; simplest path for a 2D
-#                   tracker UI — mmap and blit.)
+#                   panel/DRM driver is kept.  No GLES driver is installed, so
+#                   do software rendering into a dumb buffer, or ship your own
+#                   GPU userspace if you want acceleration.)
+#   * fbdev      -> /dev/fb0         (legacy framebuffer; simplest path for a
+#                   2D UI — mmap and blit.)
 #
-# Because no display server runs, SOLIS should open the DRM master / fb directly.
-# Set it up as the foreground console app (this service runs on the system, the
-# welcome-message service only writes a banner to tty1 before SOLIS starts).
+# Because no display server runs, the application should open the DRM master /
+# fb directly.  Set it up as the foreground console application; the boot
+# splash hands the framebuffer over right before app.service starts.
 #
 # -----------------------------------------------------------------------------
 # AUDIO / MIDI
 # -----------------------------------------------------------------------------
-# Plain ALSA — no PulseAudio / PipeWire layer. Talk to ALSA directly:
+# Plain ALSA — no PulseAudio / PipeWire layer.  Talk to ALSA directly:
 #   * PCM out   -> default / hw:0   (.asoundrc routes to the speaker/headphone)
 #   * MIDI      -> ALSA rawmidi (/dev/snd/midi*) and the ALSA sequencer
 #   * USB DAC / USB-MIDI hotplug is supported (see checknswitchforusbdac).
-# Packages present: alsa-utils, libasound2. The 'audio' and 'input' groups are
-# granted to the SOLIS service.
+# Packages present: alsa-utils, libasound2.  The 'audio' and 'input' groups are
+# granted to app.service.
 #
 # -----------------------------------------------------------------------------
 # INPUT
@@ -44,16 +46,23 @@
 # evdev is kept -> read /dev/input/event* directly (buttons / d-pad / keyboard).
 #
 # -----------------------------------------------------------------------------
+# STORAGE
+# -----------------------------------------------------------------------------
+# The third partition (label APPDATA) is converted to exfat on first boot and
+# mounted at /data, owned by the 'ark' user.  Put application data there: it is
+# readable from any computer with an SD reader.  The application creates its own
+# directory layout under /data — the image ships /data empty.
+#
+# -----------------------------------------------------------------------------
 # RESOURCES FREED vs. the original gaming image  (rough estimates — confirm with
 # the live numbers this script prints below)
 # -----------------------------------------------------------------------------
-#   RAM at idle:  ~120-250 MB freed. EmulationStation alone idles around
+#   RAM at idle:  ~120-250 MB freed.  EmulationStation alone idles around
 #                 60-120 MB RSS plus its SDL/GL context; removing it, RetroArch,
-#                 Kodi, the scraper, and samba/winbind frees the rest. On a 1 GB
-#                 RK3326 device that roughly doubles the memory SOLIS can use.
+#                 Kodi, the scraper, and samba/winbind frees the rest.  On a 1 GB
+#                 RK3326 device that roughly doubles the memory available.
 #   CPU at idle:  background load drops from the ES UI + helper daemons (~5-15%
-#                 on the 4x Cortex-A35) to near 0%, so all four cores are
-#                 available for audio DSP / sequencing.
+#                 on the 4x Cortex-A35) to near 0%, so all four cores are free.
 #   Storage:      image shrinks by ~1.5-3 GB (no emulator cores, BIOS dirs,
 #                 themes, ROM scaffolding, Mesa/Mali blobs).
 #   Boot:         faster — no ES splash/theme load, fewer enabled services.
@@ -61,7 +70,7 @@
 # =============================================================================
 
 echo "=================================================================="
-echo " SOLIS placeholder launcher"
+echo " Application slot — placeholder (/usr/local/bin/app)"
 echo " host: $(hostname)    date: $(date)"
 echo "=================================================================="
 
@@ -88,7 +97,7 @@ echo "--- Memory (live headroom) ---"
 free -h 2>/dev/null || cat /proc/meminfo | grep -i 'MemTotal\|MemFree\|MemAvailable'
 
 echo "=================================================================="
-echo " Replace this file with the real SOLIS binary."
+echo " Replace this file with your application binary."
 echo "=================================================================="
 
 # Keep the service alive so systemd does not flap it; the real binary replaces

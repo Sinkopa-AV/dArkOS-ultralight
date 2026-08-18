@@ -10,7 +10,7 @@ cat <<EOF | sudo tee ${mountpoint}/boot.ini
 odroidgoa-uboot-config
 
 # No console=tty1: kernel errors (e.g. dwc2 spam on USB-C unplug) must not
-# print over the SOLIS UI, and fbcon text scroll costs real boot/shutdown
+# print over the application's UI, and fbcon text scroll costs real boot/shutdown
 # time on this panel. Serial console stays for debugging; quiet trims printk.
 setenv bootargs "root=/dev/mmcblk0p2 rootwait rw fsck.repair=yes net.ifnames=0 quiet fbcon=rotate:${SCREEN_ROTATION} console=/dev/ttyFIQ0 consoleblank=0 vt.global_cursor_default=0"
 
@@ -93,19 +93,19 @@ cat <<EOF | sudo tee ${mountpoint}/fstab.exfat
 LABEL=ROOTFS / ${ROOT_FILESYSTEM_FORMAT} ${ROOT_FILESYSTEM_MOUNT_OPTIONS} 0 0
 
 LABEL=BOOT /boot vfat defaults 0 2
-LABEL=SOLISDATA /data exfat defaults,nofail,auto,umask=000,uid=1000,gid=1000,noatime 0 0
+LABEL=APPDATA /data exfat defaults,nofail,auto,umask=000,uid=1000,gid=1000,noatime 0 0
 EOF
 # Ensure the /data mountpoint exists in the rootfs
 sudo mkdir -p Arkbuild/data
 
 # Disable some unneeded services
 sudo chroot Arkbuild/ bash -c "systemctl disable ModemManager polkit NetworkManager-wait-online"
-# Background maintenance timers have no business on a battery music device
+# Background maintenance timers have no business on a battery handheld
 sudo chroot Arkbuild/ bash -c "systemctl mask apt-daily.timer apt-daily-upgrade.timer man-db.timer e2scrub_all.timer"
 
 # Cap shutdown waits — one hung unit must not hold poweroff for the 90s default
 sudo mkdir -p Arkbuild/etc/systemd/system.conf.d
-echo -e "[Manager]\nDefaultTimeoutStopSec=10s" | sudo tee Arkbuild/etc/systemd/system.conf.d/10-solis.conf
+echo -e "[Manager]\nDefaultTimeoutStopSec=10s" | sudo tee Arkbuild/etc/systemd/system.conf.d/10-shutdown-timeout.conf
 
 # Enable SSH so the device is reachable headless
 sudo chroot Arkbuild/ bash -c "systemctl enable ssh"
@@ -202,41 +202,43 @@ fi
 # Make all scripts in /usr/local/bin executable
 sudo chmod 777 Arkbuild/usr/local/bin/*
 
-# --- SOLIS music tracker (placeholder) ---
-sudo cp solis/solis Arkbuild/usr/local/bin/solis
-sudo chmod 755 Arkbuild/usr/local/bin/solis
-sudo cp solis/solis.service Arkbuild/etc/systemd/system/solis.service
-sudo chroot Arkbuild/ bash -c "systemctl enable solis"
-# Boot straight into SOLIS, not a login console — disable the tty1 getty.
-# (SOLIS's "Console" option starts it again on demand.)
+# --- Application slot (placeholder binary + autostart unit) ---
+# Deploying an application means replacing /usr/local/bin/app; nothing else in
+# the image knows or cares what that binary is.
+sudo cp app/app Arkbuild/usr/local/bin/app
+sudo chmod 755 Arkbuild/usr/local/bin/app
+sudo cp app/app.service Arkbuild/etc/systemd/system/app.service
+sudo chroot Arkbuild/ bash -c "systemctl enable app"
+# Boot straight into the application, not a login console — disable the tty1
+# getty. (The application can start it again on demand.)
 sudo chroot Arkbuild/ bash -c "systemctl disable getty@tty1.service"
 
 # Set distro identification and version
 sudo mkdir -p Arkbuild/usr/share/plymouth/themes/
 cat <<EOF | sudo tee Arkbuild/usr/share/plymouth/themes/text.plymouth
-title=SOLIS (${BUILD_DATE})
+title=dArkOS-ultralight (${BUILD_DATE})
 EOF
 echo "${BUILD_DATE}" | sudo tee Arkbuild/home/ark/.config/.VERSION
 
-# Boot splash: the SOLIS logo assembles pixel-by-pixel on the framebuffer as
-# systemd boots; solis.service stops it when it takes the screen. Replaces
-# the old welcome-message text banner (which also slept ~2s in the boot path).
+# Boot splash: an unbranded loading bar fills on the framebuffer as systemd
+# boots; app.service stops it when it takes the screen. Replaces the old
+# welcome-message text banner (which also slept ~2s in the boot path).
 SPLASH_CC=$(command -v aarch64-linux-gnu-gcc-12 || command -v aarch64-linux-gnu-gcc)
-${SPLASH_CC} -Os -static -o /tmp/solis-splash solis/splash.c
+${SPLASH_CC} -Os -static -o /tmp/bootsplash app/splash.c
 verify_action
-sudo mv /tmp/solis-splash Arkbuild/usr/local/bin/solis-splash
-sudo chmod 755 Arkbuild/usr/local/bin/solis-splash
-sudo cp solis/solis-splash.service Arkbuild/etc/systemd/system/solis-splash.service
-sudo chroot Arkbuild/ bash -c "systemctl enable solis-splash"
+sudo mv /tmp/bootsplash Arkbuild/usr/local/bin/bootsplash
+sudo chmod 755 Arkbuild/usr/local/bin/bootsplash
+sudo cp app/bootsplash.service Arkbuild/etc/systemd/system/bootsplash.service
+sudo chroot Arkbuild/ bash -c "systemctl enable bootsplash"
 
-# Headphone jack auto-switch: RETIRED 2026-07-11 — the G350's jack detect
-# misses some aux plugs entirely, so SOLIS owns the routing itself
-# (SETTINGS -> MUTE G350, re-applied every boot). The daemon is still
-# shipped (binary + unit) for manual use, but NOT enabled.
-${SPLASH_CC} -Os -static -o /tmp/solis-hpswitch audio/hpswitch.c
+# Headphone jack auto-switch: NOT enabled — the G350's jack detect misses some
+# aux plugs entirely, so an application is better off owning the routing itself
+# (re-applied every boot). The daemon is still shipped (binary + unit) for
+# manual use on devices whose jack detect is reliable.
+${SPLASH_CC} -Os -static -o /tmp/hpswitch audio/hpswitch.c
 verify_action
-sudo mv /tmp/solis-hpswitch Arkbuild/usr/local/bin/solis-hpswitch
-sudo chmod 755 Arkbuild/usr/local/bin/solis-hpswitch
+sudo mv /tmp/hpswitch Arkbuild/usr/local/bin/hpswitch
+sudo chmod 755 Arkbuild/usr/local/bin/hpswitch
 sudo cp audio/hp-switch.service Arkbuild/etc/systemd/system/hp-switch.service
 
 # Set the owner of the ark folder and all sub content to ark
@@ -252,7 +254,7 @@ LOOP_ROOTFS=$(sudo losetup --find --show --offset ${ROOTFS_PART_OFFSET} ${DISK})
 sudo mkfs.${ROOT_FILESYSTEM_FORMAT} ${ROOT_FILESYSTEM_FORMAT_PARAMETERS} ${LOOP_ROOTFS}
 sudo losetup -d ${LOOP_ROOTFS}
 
-# Format the SOLIS data partition in the final image (empty; expanded to exfat on first boot)
+# Format the data partition in the final image (empty; expanded to exfat on first boot)
 ROM_PART_OFFSET=$((ROM_PART_START * 512))
 ROM_PART_SIZE_BYTES=$(( (ROM_PART_END - ROM_PART_START + 1) * 512 ))
 LOOP_ROM=$(sudo losetup --find --show --offset ${ROM_PART_OFFSET} --sizelimit ${ROM_PART_SIZE_BYTES} ${DISK})
@@ -260,5 +262,5 @@ if [ -z "$LOOP_ROM" ]; then
   echo "❌ Failed to create loop device for the data partition!"
   exit 1
 fi
-sudo mkfs.vfat -F 32 -n SOLISDATA ${LOOP_ROM}
+sudo mkfs.vfat -F 32 -n APPDATA ${LOOP_ROM}
 sudo losetup -d ${LOOP_ROM}

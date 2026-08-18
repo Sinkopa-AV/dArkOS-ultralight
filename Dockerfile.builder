@@ -1,4 +1,4 @@
-# Builder image for producing SOLIS SD-card images on a non-Linux host (e.g. macOS
+# Builder image for producing dArkOS-ultralight SD-card images on a non-Linux host (e.g. macOS
 # via Docker Desktop).  The actual build still needs `docker run --privileged`
 # (loop devices / chroot / mounts) — see build-in-docker.sh.
 #

@@ -1,7 +1,7 @@
-# Base system packages for the SOLIS image.
+# Base system packages for the image.
 # Gaming/multimedia packages (RetroArch deps, OpenAL, VLC, espeak, etc.) have
-# been removed.  SOLIS is cross-compiled and deployed as a binary, so no
-# toolchain ships on-device (apt install rustc if ever needed).
+# been removed.  The application is cross-compiled and deployed as a binary, so
+# no toolchain ships on-device (apt install one if ever needed).
 
 # --- Base system / filesystem / build ---
 bsdextrautils
@@ -44,8 +44,8 @@ iw
 rfkill
 firmware-mediatek
 
-# --- Audio / MIDI (SOLIS) ---
+# --- Audio / MIDI ---
 alsa-utils
 libasound2t64
-# SOLIS's audio path is the sdl2 crate (audio subsystem only, ALSA backend)
+# SDL2 runtime, for applications that use it for audio/input (ALSA backend)
 libsdl2-2.0-0

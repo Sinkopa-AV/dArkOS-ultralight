@@ -1,9 +1,9 @@
-/* solis-hpswitch — auto-switch the RK817 output between headphones and the
+/* hpswitch — auto-switch the RK817 output between headphones and the
  * speaker. Finds the codec's headphone-jack input device, applies the jack's
  * current state at startup, then blocks on SW_HEADPHONE_INSERT events and
  * flips the ALSA 'Playback Path' accordingly.
  *
- * Build: zig cc -target aarch64-linux-musl -Os -static -o solis-hpswitch hpswitch.c
+ * Build: zig cc -target aarch64-linux-musl -Os -static -o hpswitch hpswitch.c
  */
 #include <dirent.h>
 #include <fcntl.h>
